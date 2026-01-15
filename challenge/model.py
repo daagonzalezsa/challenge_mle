@@ -1,5 +1,6 @@
-import pandas as pd
 from datetime import datetime
+import os
+import pandas as pd
 import numpy as np
 import xgboost as xgb
 
@@ -10,8 +11,19 @@ class DelayModel:
     def __init__(
         self
     ):
-        self._model = xgb.XGBClassifier()   # Model should be saved in this attribute.
-
+        self._model = xgb.XGBClassifier()
+        current_dir = os.path.dirname(os.path.abspath(__file__))
+        model_path = os.path.join(current_dir, 'model.json')
+        
+        if os.path.exists(model_path):
+            try:
+                self._model.load_model(model_path)
+                print(f"Successfully loaded model from {model_path}")
+            except Exception as e:
+                print(f"Error loading model: {e}")
+        else:
+            print(f"Warning: No model found at {model_path}. Starting untrained.")
+        
     def preprocess(
         self,
         data: pd.DataFrame,
@@ -119,29 +131,17 @@ class DelayModel:
         Returns:
             (List[int]): predicted targets.
         """
-        try:
-            predictions = self._model.predict(features)
-        except:
-            data = pd.read_csv('../data/data.csv')
-            result = self.preprocess(data, target_column="delay")
-            feat, target = cast(Tuple[pd.DataFrame, pd.DataFrame], result)
-            self.fit(feat, target)
-            
-            top_10_features = [
-            "OPERA_Latin American Wings", 
-            "MES_7",
-            "MES_10",
-            "OPERA_Grupo LATAM",
-            "MES_12",
-            "TIPOVUELO_I",
-            "MES_4",
-            "MES_11",
-            "OPERA_Sky Airline",
-            "OPERA_Copa Air"
-            ]
-            for col in top_10_features:
-                if col not in features.columns.tolist():
-                    features[col] = 0
-            predictions = self._model.predict(features[top_10_features])
-            
+        top_10_features = [
+            "OPERA_Latin American Wings", "MES_7", "MES_10",
+            "OPERA_Grupo LATAM", "MES_12", "TIPOVUELO_I",
+            "MES_4", "MES_11", "OPERA_Sky Airline", "OPERA_Copa Air"
+        ]
+        
+        for col in top_10_features:
+            if col not in features.columns:
+                features[col] = 0
+       
+        features = features[top_10_features]
+
+        predictions = self._model.predict(features)
         return predictions.tolist()

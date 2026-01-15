@@ -2,7 +2,7 @@ import fastapi
 from pydantic import BaseModel, Field, validator
 from typing import List
 import pandas as pd
-from challenge.model import DelayModel
+from .model import DelayModel
 
 app = fastapi.FastAPI()
 model = DelayModel()
@@ -20,6 +20,11 @@ class FlightData(BaseModel):
     
 class PredictRequest(BaseModel):
     flights: List[FlightData]
+    
+@app.get("/")
+async def root():
+
+    return {"message": "Delay Model API is running. Go to /docs for testing."}
 
 @app.exception_handler(fastapi.exceptions.RequestValidationError)
 async def validation_exception_handler(request: fastapi.Request, exc: fastapi.exceptions.RequestValidationError):
